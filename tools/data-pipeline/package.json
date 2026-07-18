@@ -1,0 +1,18 @@
+{
+  "name": "streamgraph-data-pipeline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Fetches a real TMDB snapshot and generates synthetic profiles + viewing history for the StreamGraph supergraph.",
+  "scripts": {
+    "fetch:catalog": "node fetch-catalog.mjs",
+    "catalog:offline": "node offline-catalog.mjs",
+    "gen:profiles": "node gen-profiles.mjs",
+    "build": "node build-all.mjs",
+    "sync": "node sync-to-services.mjs",
+    "test": "node --test test/**/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
