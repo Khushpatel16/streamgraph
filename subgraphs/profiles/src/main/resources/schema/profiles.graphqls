@@ -1,0 +1,54 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
+
+"""
+A viewer profile. Owned by the profiles subgraph. Its viewing history and
+watchlist reference Title entities (owned by catalog) by @key — the router
+stitches the full Title from the catalog subgraph.
+"""
+type Profile @key(fields: "id") {
+  id: ID!
+  name: String!
+  avatarColor: String!
+  isKids: Boolean!
+  viewingHistory: [ViewingEvent!]!
+  watchlist: [Title!]!
+}
+
+type ViewingEvent {
+  titleId: ID!
+  "Resolved across subgraphs from the catalog via the Title @key."
+  title: Title!
+  watchedAt: String!
+  "Fraction of the title watched, 0.0–1.0."
+  completion: Float!
+  "Optional 1–5 rating the profile gave."
+  rating: Int
+}
+
+"""
+Title is owned by the catalog subgraph. Here it is declared resolvable: false —
+this subgraph only produces references (the id); the router resolves the rest
+from catalog.
+"""
+type Title @key(fields: "id", resolvable: false) {
+  id: ID!
+}
+
+type Query {
+  "All synthetic profiles."
+  profiles: [Profile!]!
+  "A single profile by id."
+  profile(id: ID!): Profile
+}
+
+type Mutation {
+  "Add a title to a profile's watchlist (idempotent)."
+  addToWatchlist(profileId: ID!, titleId: ID!): Profile!
+  "Remove a title from a profile's watchlist (idempotent)."
+  removeFromWatchlist(profileId: ID!, titleId: ID!): Profile!
+  "Upsert viewing progress for a title (0.0–1.0 completion)."
+  recordViewingProgress(profileId: ID!, titleId: ID!, completion: Float!): Profile!
+  "Rate a title 1–5 stars for this profile (upserts viewing event if needed)."
+  rateTitle(profileId: ID!, titleId: ID!, rating: Int!): Profile!
+}

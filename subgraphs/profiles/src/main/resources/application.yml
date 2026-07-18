@@ -1,0 +1,30 @@
+server:
+  port: ${PORT:8082}
+
+spring:
+  application:
+    name: profiles-subgraph
+
+dgs:
+  graphql:
+    path: /graphql
+    graphiql:
+      enabled: true
+      path: /graphiql
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: profiles-subgraph
+
+streamgraph:
+  data:
+    profiles-resource: classpath:data/profiles.json
+    viewing-history-resource: classpath:data/viewing-history.json
