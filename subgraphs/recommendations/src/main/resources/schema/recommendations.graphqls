@@ -1,0 +1,44 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
+
+"""
+The recommendations subgraph EXTENDS the federated Title entity (owned by
+catalog) with personalized, computed fields. It contributes only `id` (the key)
+plus the new fields; the router stitches base Title data from catalog.
+"""
+type Title @key(fields: "id") {
+  id: ID!
+  "Personalized 0.0–1.0 relevance for a profile (content-based + collaborative). Omit profileId for a popularity-based score."
+  personalizedScore(profileId: ID): Float!
+  "Similar titles framed as 'Because you watched <this title>'."
+  becauseYouWatched(profileId: ID, limit: Int = 8): BecauseYouWatched
+}
+
+type BecauseYouWatched {
+  seedTitleId: ID!
+  seedTitleName: String!
+  reason: String!
+  "Recommended Titles (references; base fields resolved by catalog)."
+  recommendations: [Title!]!
+}
+
+type ScoredTitle {
+  title: Title!
+  score: Float!
+  "Human-readable reasons this was recommended."
+  reasons: [String!]!
+}
+
+"Circuit-breaker / degradation status, surfaced to the ops panel."
+type RecoHealth {
+  circuitState: String!
+  degraded: Boolean!
+  lastComputeMs: Float!
+}
+
+type Query {
+  "Top personalized picks for a profile (excludes already-watched)."
+  recommendedForYou(profileId: ID!, limit: Int = 12): [ScoredTitle!]!
+  "Resilience status of the recommender."
+  recommendationHealth: RecoHealth!
+}
