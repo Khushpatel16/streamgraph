@@ -1,0 +1,41 @@
+# --- Secrets ---
+.env
+.env.local
+*.local
+# Local key file (use requirements.example.txt as the template)
+requirements.txt
+
+# --- Node / frontend / tooling ---
+node_modules/
+dist/
+.vite/
+*.log
+npm-debug.log*
+.DS_Store
+
+# --- Gradle / Kotlin / JVM ---
+.gradle/
+**/build/
+!**/src/**/build/
+*.class
+bin/
+out/
+.kotlin/
+
+# --- IDE / build info ---
+.idea/
+*.iml
+.vscode/
+*.swp
+*.tsbuildinfo
+
+# --- Claude Code local settings (machine-specific) ---
+.claude/settings.local.json
+
+# --- Apollo Router binary (downloaded at runtime/build) ---
+router/router
+router/.rover/
+
+# --- Generated supergraph is committed on purpose (see router/README.md),
+#     but local rover scratch is not ---
+router/supergraph.local.graphql

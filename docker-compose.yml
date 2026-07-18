@@ -1,0 +1,67 @@
+# Local supergraph: 3 DGS subgraphs + Apollo Router + frontend.
+#
+# Prerequisites:
+#   1. Build the data snapshot:  (cd tools/data-pipeline && TMDB_API_KEY=... npm run build)
+#      (this writes /data and syncs it into each subgraph's resources)
+#   2. Compose the supergraph:    ./router/compose.sh   (writes router/supergraph.graphql)
+#   3. docker compose up --build
+#
+# Subgraphs are JVM/Spring — allow ~30–45s for first start before queries succeed.
+
+services:
+  catalog:
+    build: ./subgraphs/catalog
+    environment:
+      PORT: "8081"
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-haiku-4-5}
+      CATALOG_HEALTH_URL: http://catalog:8081/actuator/health
+      PROFILES_HEALTH_URL: http://profiles:8082/actuator/health
+      RECOMMENDATIONS_HEALTH_URL: http://recommendations:8083/actuator/health
+      ROUTER_HEALTH_URL: http://router:8088/health
+    ports:
+      - "8081:8081"
+
+  profiles:
+    build: ./subgraphs/profiles
+    environment:
+      PORT: "8082"
+    ports:
+      - "8082:8082"
+
+  recommendations:
+    build: ./subgraphs/recommendations
+    environment:
+      PORT: "8083"
+      RECO_TIMEOUT_MS: ${RECO_TIMEOUT_MS:-600}
+      RECO_FAULT_RATE: ${RECO_FAULT_RATE:-0}
+    ports:
+      - "8083:8083"
+
+  router:
+    build: ./router
+    depends_on:
+      - catalog
+      - profiles
+      - recommendations
+    environment:
+      ROUTER_LISTEN: 0.0.0.0:4000
+      CATALOG_SUBGRAPH_URL: http://catalog:8081/graphql
+      PROFILES_SUBGRAPH_URL: http://profiles:8082/graphql
+      RECOMMENDATIONS_SUBGRAPH_URL: http://recommendations:8083/graphql
+    ports:
+      - "4000:4000"   # GraphQL + Sandbox
+      - "9090:9090"   # Prometheus metrics
+
+  # Optional: the frontend. For local dev `cd frontend && npm run dev` is usually
+  # nicer (HMR). VITE_* are build-time, so they're passed as build args here.
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_ROUTER_URL: http://localhost:4000
+        VITE_TRENDING_WS_URL: ws://localhost:8081/subscriptions
+    depends_on:
+      - router
+    ports:
+      - "5173:80"

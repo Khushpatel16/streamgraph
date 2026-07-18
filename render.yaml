@@ -1,0 +1,87 @@
+# Render Blueprint for the StreamGraph supergraph backend (router + 3 DGS subgraphs).
+# The React frontend deploys separately to Vercel (see frontend/vercel.json + README).
+#
+# PREREQUISITES (commit these before deploying — Render builds from git):
+#   1. Data snapshot bundled into each subgraph:
+#        cd tools/data-pipeline && TMDB_API_KEY=... npm run build   # writes /data + syncs
+#   2. Composed supergraph for the router:
+#        ./router/compose.sh                                        # writes router/supergraph.graphql
+#   3. Commit the generated data/*.json, subgraphs/*/src/main/resources/data/*.json,
+#      and router/supergraph.graphql.
+#
+# Internal networking: Render resolves a service by name on its listen port, e.g.
+# http://catalog:8081 — that's how the router reaches the subgraphs privately.
+#
+# NOTE: Spring Boot + DGS wants memory headroom; `starter` (512MB) works for this
+# small dataset with MaxRAMPercentage=75, but bump to `standard` if a service OOMs.
+
+services:
+  # --- catalog: PUBLIC (frontend connects to its /subscriptions WS directly) ---
+  - type: web
+    name: catalog
+    runtime: docker
+    dockerfilePath: ./subgraphs/catalog/Dockerfile
+    dockerContext: ./subgraphs/catalog
+    plan: starter
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8081"
+      - key: ANTHROPIC_API_KEY     # set in the Render dashboard (or leave unset -> rule-based search)
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-haiku-4-5
+      - key: CATALOG_HEALTH_URL
+        value: http://catalog:8081/actuator/health
+      - key: PROFILES_HEALTH_URL
+        value: http://profiles:8082/actuator/health
+      - key: RECOMMENDATIONS_HEALTH_URL
+        value: http://recommendations:8083/actuator/health
+      - key: ROUTER_HEALTH_URL
+        value: http://router:8088/health
+
+  - type: web
+    name: profiles
+    runtime: docker
+    dockerfilePath: ./subgraphs/profiles/Dockerfile
+    dockerContext: ./subgraphs/profiles
+    plan: starter
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8082"
+
+  - type: web
+    name: recommendations
+    runtime: docker
+    dockerfilePath: ./subgraphs/recommendations/Dockerfile
+    dockerContext: ./subgraphs/recommendations
+    plan: starter
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: "8083"
+      - key: RECO_TIMEOUT_MS
+        value: "600"
+      - key: RECO_FAULT_RATE
+        value: "0"
+
+  # --- router: PUBLIC (the frontend's GraphQL endpoint) ---
+  - type: web
+    name: router
+    runtime: docker
+    dockerfilePath: ./router/Dockerfile
+    dockerContext: ./router
+    plan: starter
+    healthCheckPath: /        # router serves Sandbox/GraphQL at / (health endpoint is on side port 8088)
+    envVars:
+      - key: PORT
+        value: "4000"
+      - key: ROUTER_LISTEN
+        value: 0.0.0.0:4000
+      - key: CATALOG_SUBGRAPH_URL
+        value: http://catalog:8081/graphql
+      - key: PROFILES_SUBGRAPH_URL
+        value: http://profiles:8082/graphql
+      - key: RECOMMENDATIONS_SUBGRAPH_URL
+        value: http://recommendations:8083/graphql

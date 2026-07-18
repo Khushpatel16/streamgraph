@@ -1,0 +1,28 @@
+{
+  "name": "streamgraph",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Federated GraphQL streaming catalog demo — Netflix DGS + Apollo Router + React",
+  "scripts": {
+    "test": "npm run test:frontend && npm run test:pipeline && npm run test:router",
+    "test:frontend": "npm --prefix frontend test",
+    "test:pipeline": "npm --prefix tools/data-pipeline test",
+    "test:router": "npm --prefix router test",
+    "test:subgraphs": "node scripts/test-subgraphs.mjs",
+    "test:all": "npm test && npm run test:subgraphs",
+    "compose": "npm --prefix router run compose",
+    "build:data": "npm --prefix tools/data-pipeline run build",
+    "setup:github": "node scripts/setup-github.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YOUR_USERNAME/streamgraph.git"
+  },
+  "dependencies": {
+    "gradlew": "^0.0.1-security"
+  }
+}

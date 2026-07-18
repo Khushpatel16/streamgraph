@@ -1,0 +1,11 @@
+# StreamGraph — optional API keys
+# Copy to requirements.txt and fill in. Prefer .env for local secrets
+# (requirements.txt is gitignored once you copy it).
+#
+# TMDB: https://www.themoviedb.org/settings/api  (v3 key or v4 token)
+# Used only by: cd tools/data-pipeline && npm run build
+TMDB_API_KEY=
+
+# Anthropic: optional — NL search falls back to the rule-based parser without it
+ANTHROPIC_API_KEY=
+ANTHROPIC_MODEL=claude-haiku-4-5

@@ -1,0 +1,34 @@
+# Fly.io alternative (one app per service). Copy into each service dir as fly.toml,
+# adjust app name + internal_port, then `fly launch --no-deploy` / `fly deploy`.
+# Fly gives each app an internal address <app-name>.internal:<port> for the router
+# to reach the subgraphs over the private 6PN network.
+#
+# Example below is for the CATALOG subgraph (run from subgraphs/catalog).
+
+app = "streamgraph-catalog"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8081"
+  PROFILES_HEALTH_URL = "http://streamgraph-profiles.internal:8082/actuator/health"
+  RECOMMENDATIONS_HEALTH_URL = "http://streamgraph-recommendations.internal:8083/actuator/health"
+  # ANTHROPIC_API_KEY -> set via:  fly secrets set ANTHROPIC_API_KEY=...
+
+[http_service]
+  internal_port = 8081
+  force_https = true
+  auto_stop_machines = false   # keep JVM warm (avoid cold starts)
+  min_machines_running = 1
+
+[[vm]]
+  memory = "1gb"               # JVM headroom
+  cpus = 1
+
+# For the ROUTER app, instead set internal_port = 4000 and:
+#   CATALOG_SUBGRAPH_URL = "http://streamgraph-catalog.internal:8081/graphql"
+#   PROFILES_SUBGRAPH_URL = "http://streamgraph-profiles.internal:8082/graphql"
+#   RECOMMENDATIONS_SUBGRAPH_URL = "http://streamgraph-recommendations.internal:8083/graphql"
+#   ROUTER_LISTEN = "0.0.0.0:4000"
