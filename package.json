@@ -20,7 +20,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/YOUR_USERNAME/streamgraph.git"
+    "url": "https://github.com/khushpatel16/streamgraph.git"
   },
   "dependencies": {
     "gradlew": "^0.0.1-security"
