@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend:
+    name: Frontend (typecheck + Vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  data-pipeline:
+    name: Data pipeline (snapshot invariants)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tools/data-pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm test
+
+  router:
+    name: Supergraph composition
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: router
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: router/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run compose
+      - name: Assert supergraph.graphql changed only if schemas did
+        run: git diff --exit-code supergraph.graphql || (echo "::error::supergraph.graphql is stale — run ./router/compose.sh" && exit 1)
+
+  subgraphs:
+    name: JVM subgraphs (JUnit)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        subgraph: [catalog, profiles, recommendations]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/gradle-build-action@v3
+        with:
+          gradle-version: "8.10.2"
+          arguments: test --no-daemon -q
+          build-root-directory: subgraphs/${{ matrix.subgraph }}
