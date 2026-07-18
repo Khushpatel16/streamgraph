@@ -1,0 +1,29 @@
+name: Feature request
+description: Suggest an improvement for StreamGraph
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or opportunity
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - frontend
+        - catalog subgraph
+        - profiles subgraph
+        - recommendations subgraph
+        - router / federation
+        - docs / portfolio
+        - tests / CI
