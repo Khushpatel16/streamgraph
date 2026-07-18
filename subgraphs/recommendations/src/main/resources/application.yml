@@ -1,0 +1,38 @@
+server:
+  port: ${PORT:8083}
+
+spring:
+  application:
+    name: recommendations-subgraph
+
+dgs:
+  graphql:
+    path: /graphql
+    graphiql:
+      enabled: true
+      path: /graphiql
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: recommendations-subgraph
+
+streamgraph:
+  data:
+    catalog-resource: classpath:data/catalog.json
+    viewing-history-resource: classpath:data/viewing-history.json
+  reco:
+    # Resilience knobs (resilience4j circuit breaker + executor timeout).
+    timeout-ms: ${RECO_TIMEOUT_MS:600}
+    circuit-failure-rate: ${RECO_CIRCUIT_FAILURE_RATE:50}
+    # Demo fault injection: probability [0..1] a compute is artificially slowed
+    # past the timeout, so you can watch the breaker trip and the supergraph
+    # degrade gracefully. Default 0 (off).
+    fault-rate: ${RECO_FAULT_RATE:0}
