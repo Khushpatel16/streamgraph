@@ -1,0 +1,136 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.3", import: ["@key"])
+
+"""
+A movie or show in the catalog. The catalog subgraph OWNS this entity — it is
+the source of truth for all base metadata. Other subgraphs reference it by @key
+(profiles) or extend it with new fields (recommendations).
+"""
+type Title @key(fields: "id") {
+  id: ID!
+  tmdbId: Int!
+  type: TitleType!
+  name: String!
+  overview: String!
+  tagline: String
+  posterUrl: String
+  backdropUrl: String
+  genres: [String!]!
+  keywords: [String!]!
+  year: Int
+  runtimeMinutes: Int
+  voteAverage: Float!
+  voteCount: Int!
+  popularity: Float!
+  originalLanguage: String!
+  maturityRating: String!
+  "Live, simulated current view count that drives the trending rail."
+  trendingViews: Int!
+}
+
+enum TitleType {
+  MOVIE
+  SHOW
+}
+
+input TitleFilter {
+  query: String
+  genres: [String!]
+  type: TitleType
+  yearMin: Int
+  yearMax: Int
+  runtimeMinMinutes: Int
+  runtimeMaxMinutes: Int
+  minVoteAverage: Float
+}
+
+"A curated homepage rail (e.g. 'Trending', 'Sci-Fi & Fantasy')."
+type CatalogRow {
+  id: ID!
+  title: String!
+  titles: [Title!]!
+}
+
+# ----------------------------------------------------------------------------
+# Natural-language search (LLM-parsed intent -> typed filter -> GraphQL query)
+# ----------------------------------------------------------------------------
+enum IntentSource {
+  "Parsed by the Anthropic Claude model."
+  LLM
+  "Parsed by the deterministic rule-based fallback (no key / LLM unavailable)."
+  FALLBACK
+}
+
+"The structured filter an NL query was parsed into (shown in the UI)."
+type ParsedFilter {
+  genres: [String!]!
+  moods: [String!]!
+  keywords: [String!]!
+  type: TitleType
+  yearMin: Int
+  yearMax: Int
+  runtimeMaxMinutes: Int
+  minVoteAverage: Float
+}
+
+type SearchIntent {
+  rawQuery: String!
+  source: IntentSource!
+  "Human-readable summary of what was understood from the query."
+  explanation: String!
+  filter: ParsedFilter!
+}
+
+type NlSearchResult {
+  intent: SearchIntent!
+  results: [Title!]!
+}
+
+# ----------------------------------------------------------------------------
+# Observability — surfaced to the frontend ops panel
+# ----------------------------------------------------------------------------
+type SubgraphHealth {
+  name: String!
+  url: String!
+  status: String!
+  latencyMs: Float!
+}
+
+type Query {
+  "Fetch a single title by id."
+  title(id: ID!): Title
+  "Browse/filter titles."
+  titles(filter: TitleFilter, limit: Int = 24, offset: Int = 0): [Title!]!
+  "All titles for one genre."
+  titlesByGenre(genre: String!, limit: Int = 20): [Title!]!
+  "Distinct genre names present in the catalog."
+  genres: [String!]!
+  "Snapshot of currently trending titles (by live view count)."
+  trending(limit: Int = 10): [Title!]!
+  "Curated homepage rails."
+  rows: [CatalogRow!]!
+  "LLM-powered natural-language search. Returns the parsed intent + matches."
+  search(query: String!, limit: Int = 24): NlSearchResult!
+  "Per-subgraph health + latency for the ops panel."
+  systemHealth: [SubgraphHealth!]!
+}
+
+"One row in a live trending ranking."
+type TrendingEntry {
+  rank: Int!
+  previousRank: Int
+  "Rank movement vs the previous tick (+ up, - down, 0 new/unchanged)."
+  deltaRank: Int!
+  views: Int!
+  title: Title!
+}
+
+type Subscription {
+  """
+  Live trending ranking. Emits a new ordered list on every fanout tick as the
+  simulated view-count producer updates counts. Served directly by this
+  subgraph over graphql-transport-ws (federated subscriptions through the
+  Apollo Router are an Enterprise feature) — see README.
+  """
+  trendingNow(limit: Int = 10): [TrendingEntry!]!
+}

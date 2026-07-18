@@ -1,0 +1,50 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: catalog-subgraph
+
+dgs:
+  graphql:
+    path: /graphql
+    graphiql:
+      enabled: true
+      path: /graphiql
+
+# Observability — Actuator + Prometheus scrape endpoint.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: catalog-subgraph
+
+streamgraph:
+  data:
+    # Classpath dir holding the bundled snapshot (synced from /data).
+    catalog-resource: classpath:data/catalog.json
+  anthropic:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-haiku-4-5-20251001}
+    base-url: ${ANTHROPIC_BASE_URL:https://api.anthropic.com}
+    timeout-ms: ${ANTHROPIC_TIMEOUT_MS:4000}
+  trending:
+    # How often the simulated view-count fanout emits a new ranking.
+    tick-seconds: ${TRENDING_TICK_SECONDS:2}
+  ops:
+    # Health endpoints probed by the `systemHealth` query for the ops panel.
+    targets:
+      - name: catalog
+        url: ${CATALOG_HEALTH_URL:http://localhost:8081/actuator/health}
+      - name: profiles
+        url: ${PROFILES_HEALTH_URL:http://localhost:8082/actuator/health}
+      - name: recommendations
+        url: ${RECOMMENDATIONS_HEALTH_URL:http://localhost:8083/actuator/health}
+      - name: router
+        url: ${ROUTER_HEALTH_URL:http://localhost:8088/health}
