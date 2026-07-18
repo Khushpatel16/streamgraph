@@ -1,0 +1,315 @@
+schema
+  @link(url: "https://specs.apollo.dev/link/v1.0")
+  @link(url: "https://specs.apollo.dev/join/v0.3", for: EXECUTION)
+{
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+directive @join__enumValue(graph: join__Graph!) repeatable on ENUM_VALUE
+
+directive @join__field(graph: join__Graph, requires: join__FieldSet, provides: join__FieldSet, type: String, external: Boolean, override: String, usedOverridden: Boolean) repeatable on FIELD_DEFINITION | INPUT_FIELD_DEFINITION
+
+directive @join__graph(name: String!, url: String!) on ENUM_VALUE
+
+directive @join__implements(graph: join__Graph!, interface: String!) repeatable on OBJECT | INTERFACE
+
+directive @join__type(graph: join__Graph!, key: join__FieldSet, extension: Boolean! = false, resolvable: Boolean! = true, isInterfaceObject: Boolean! = false) repeatable on OBJECT | INTERFACE | UNION | ENUM | INPUT_OBJECT | SCALAR
+
+directive @join__unionMember(graph: join__Graph!, member: String!) repeatable on UNION
+
+directive @link(url: String, as: String, for: link__Purpose, import: [link__Import]) repeatable on SCHEMA
+
+type BecauseYouWatched
+  @join__type(graph: RECOMMENDATIONS)
+{
+  seedTitleId: ID!
+  seedTitleName: String!
+  reason: String!
+
+  """Recommended Titles (references; base fields resolved by catalog)."""
+  recommendations: [Title!]!
+}
+
+"""A curated homepage rail (e.g. 'Trending', 'Sci-Fi & Fantasy')."""
+type CatalogRow
+  @join__type(graph: CATALOG)
+{
+  id: ID!
+  title: String!
+  titles: [Title!]!
+}
+
+enum IntentSource
+  @join__type(graph: CATALOG)
+{
+  """Parsed by the Anthropic Claude model."""
+  LLM @join__enumValue(graph: CATALOG)
+
+  """
+  Parsed by the deterministic rule-based fallback (no key / LLM unavailable).
+  """
+  FALLBACK @join__enumValue(graph: CATALOG)
+}
+
+scalar join__FieldSet
+
+enum join__Graph {
+  CATALOG @join__graph(name: "catalog", url: "http://localhost:8081/graphql")
+  PROFILES @join__graph(name: "profiles", url: "http://localhost:8082/graphql")
+  RECOMMENDATIONS @join__graph(name: "recommendations", url: "http://localhost:8083/graphql")
+}
+
+scalar link__Import
+
+enum link__Purpose {
+  """
+  `SECURITY` features provide metadata necessary to securely resolve fields.
+  """
+  SECURITY
+
+  """
+  `EXECUTION` features provide metadata necessary for operation execution.
+  """
+  EXECUTION
+}
+
+type Mutation
+  @join__type(graph: PROFILES)
+{
+  """Add a title to a profile's watchlist (idempotent)."""
+  addToWatchlist(profileId: ID!, titleId: ID!): Profile!
+
+  """Remove a title from a profile's watchlist (idempotent)."""
+  removeFromWatchlist(profileId: ID!, titleId: ID!): Profile!
+
+  """Upsert viewing progress for a title (0.0–1.0 completion)."""
+  recordViewingProgress(profileId: ID!, titleId: ID!, completion: Float!): Profile!
+
+  """
+  Rate a title 1–5 stars for this profile (upserts viewing event if needed).
+  """
+  rateTitle(profileId: ID!, titleId: ID!, rating: Int!): Profile!
+}
+
+type NlSearchResult
+  @join__type(graph: CATALOG)
+{
+  intent: SearchIntent!
+  results: [Title!]!
+}
+
+"""The structured filter an NL query was parsed into (shown in the UI)."""
+type ParsedFilter
+  @join__type(graph: CATALOG)
+{
+  genres: [String!]!
+  moods: [String!]!
+  keywords: [String!]!
+  type: TitleType
+  yearMin: Int
+  yearMax: Int
+  runtimeMaxMinutes: Int
+  minVoteAverage: Float
+}
+
+"""
+A viewer profile. Owned by the profiles subgraph. Its viewing history and
+watchlist reference Title entities (owned by catalog) by @key — the router
+stitches the full Title from the catalog subgraph.
+"""
+type Profile
+  @join__type(graph: PROFILES, key: "id")
+{
+  id: ID!
+  name: String!
+  avatarColor: String!
+  isKids: Boolean!
+  viewingHistory: [ViewingEvent!]!
+  watchlist: [Title!]!
+}
+
+type Query
+  @join__type(graph: CATALOG)
+  @join__type(graph: PROFILES)
+  @join__type(graph: RECOMMENDATIONS)
+{
+  """Fetch a single title by id."""
+  title(id: ID!): Title @join__field(graph: CATALOG)
+
+  """Browse/filter titles."""
+  titles(filter: TitleFilter, limit: Int = 24, offset: Int = 0): [Title!]! @join__field(graph: CATALOG)
+
+  """All titles for one genre."""
+  titlesByGenre(genre: String!, limit: Int = 20): [Title!]! @join__field(graph: CATALOG)
+
+  """Distinct genre names present in the catalog."""
+  genres: [String!]! @join__field(graph: CATALOG)
+
+  """Snapshot of currently trending titles (by live view count)."""
+  trending(limit: Int = 10): [Title!]! @join__field(graph: CATALOG)
+
+  """Curated homepage rails."""
+  rows: [CatalogRow!]! @join__field(graph: CATALOG)
+
+  """
+  LLM-powered natural-language search. Returns the parsed intent + matches.
+  """
+  search(query: String!, limit: Int = 24): NlSearchResult! @join__field(graph: CATALOG)
+
+  """Per-subgraph health + latency for the ops panel."""
+  systemHealth: [SubgraphHealth!]! @join__field(graph: CATALOG)
+
+  """All synthetic profiles."""
+  profiles: [Profile!]! @join__field(graph: PROFILES)
+
+  """A single profile by id."""
+  profile(id: ID!): Profile @join__field(graph: PROFILES)
+
+  """Top personalized picks for a profile (excludes already-watched)."""
+  recommendedForYou(profileId: ID!, limit: Int = 12): [ScoredTitle!]! @join__field(graph: RECOMMENDATIONS)
+
+  """Resilience status of the recommender."""
+  recommendationHealth: RecoHealth! @join__field(graph: RECOMMENDATIONS)
+}
+
+"""Circuit-breaker / degradation status, surfaced to the ops panel."""
+type RecoHealth
+  @join__type(graph: RECOMMENDATIONS)
+{
+  circuitState: String!
+  degraded: Boolean!
+  lastComputeMs: Float!
+}
+
+type ScoredTitle
+  @join__type(graph: RECOMMENDATIONS)
+{
+  title: Title!
+  score: Float!
+
+  """Human-readable reasons this was recommended."""
+  reasons: [String!]!
+}
+
+type SearchIntent
+  @join__type(graph: CATALOG)
+{
+  rawQuery: String!
+  source: IntentSource!
+
+  """Human-readable summary of what was understood from the query."""
+  explanation: String!
+  filter: ParsedFilter!
+}
+
+type SubgraphHealth
+  @join__type(graph: CATALOG)
+{
+  name: String!
+  url: String!
+  status: String!
+  latencyMs: Float!
+}
+
+type Subscription
+  @join__type(graph: CATALOG)
+{
+  """
+  Live trending ranking. Emits a new ordered list on every fanout tick as the
+  simulated view-count producer updates counts. Served directly by this
+  subgraph over graphql-transport-ws (federated subscriptions through the
+  Apollo Router are an Enterprise feature) — see README.
+  """
+  trendingNow(limit: Int = 10): [TrendingEntry!]!
+}
+
+"""
+A movie or show in the catalog. The catalog subgraph OWNS this entity — it is
+the source of truth for all base metadata. Other subgraphs reference it by @key
+(profiles) or extend it with new fields (recommendations).
+"""
+type Title
+  @join__type(graph: CATALOG, key: "id")
+  @join__type(graph: PROFILES, key: "id", resolvable: false)
+  @join__type(graph: RECOMMENDATIONS, key: "id")
+{
+  id: ID!
+  tmdbId: Int! @join__field(graph: CATALOG)
+  type: TitleType! @join__field(graph: CATALOG)
+  name: String! @join__field(graph: CATALOG)
+  overview: String! @join__field(graph: CATALOG)
+  tagline: String @join__field(graph: CATALOG)
+  posterUrl: String @join__field(graph: CATALOG)
+  backdropUrl: String @join__field(graph: CATALOG)
+  genres: [String!]! @join__field(graph: CATALOG)
+  keywords: [String!]! @join__field(graph: CATALOG)
+  year: Int @join__field(graph: CATALOG)
+  runtimeMinutes: Int @join__field(graph: CATALOG)
+  voteAverage: Float! @join__field(graph: CATALOG)
+  voteCount: Int! @join__field(graph: CATALOG)
+  popularity: Float! @join__field(graph: CATALOG)
+  originalLanguage: String! @join__field(graph: CATALOG)
+  maturityRating: String! @join__field(graph: CATALOG)
+
+  """Live, simulated current view count that drives the trending rail."""
+  trendingViews: Int! @join__field(graph: CATALOG)
+
+  """
+  Personalized 0.0–1.0 relevance for a profile (content-based + collaborative). Omit profileId for a popularity-based score.
+  """
+  personalizedScore(profileId: ID): Float! @join__field(graph: RECOMMENDATIONS)
+
+  """Similar titles framed as 'Because you watched <this title>'."""
+  becauseYouWatched(profileId: ID, limit: Int = 8): BecauseYouWatched @join__field(graph: RECOMMENDATIONS)
+}
+
+input TitleFilter
+  @join__type(graph: CATALOG)
+{
+  query: String
+  genres: [String!]
+  type: TitleType
+  yearMin: Int
+  yearMax: Int
+  runtimeMinMinutes: Int
+  runtimeMaxMinutes: Int
+  minVoteAverage: Float
+}
+
+enum TitleType
+  @join__type(graph: CATALOG)
+{
+  MOVIE @join__enumValue(graph: CATALOG)
+  SHOW @join__enumValue(graph: CATALOG)
+}
+
+"""One row in a live trending ranking."""
+type TrendingEntry
+  @join__type(graph: CATALOG)
+{
+  rank: Int!
+  previousRank: Int
+
+  """Rank movement vs the previous tick (+ up, - down, 0 new/unchanged)."""
+  deltaRank: Int!
+  views: Int!
+  title: Title!
+}
+
+type ViewingEvent
+  @join__type(graph: PROFILES)
+{
+  titleId: ID!
+
+  """Resolved across subgraphs from the catalog via the Title @key."""
+  title: Title!
+  watchedAt: String!
+
+  """Fraction of the title watched, 0.0–1.0."""
+  completion: Float!
+
+  """Optional 1–5 rating the profile gave."""
+  rating: Int
+}

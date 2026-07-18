@@ -1,0 +1,18 @@
+# Input for `rover supergraph compose` -> produces supergraph.graphql.
+# routing_url here is the default baked into the supergraph; at runtime the
+# router overrides these per-environment via override_subgraph_url in
+# router.yaml (see CATALOG_SUBGRAPH_URL etc.).
+federation_version: =2.9.0
+subgraphs:
+  catalog:
+    routing_url: http://localhost:8081/graphql
+    schema:
+      file: ../subgraphs/catalog/src/main/resources/schema/catalog.graphqls
+  profiles:
+    routing_url: http://localhost:8082/graphql
+    schema:
+      file: ../subgraphs/profiles/src/main/resources/schema/profiles.graphqls
+  recommendations:
+    routing_url: http://localhost:8083/graphql
+    schema:
+      file: ../subgraphs/recommendations/src/main/resources/schema/recommendations.graphqls

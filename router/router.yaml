@@ -1,0 +1,43 @@
+# Apollo Router configuration.
+# Env vars use ${env.VAR:-default} so the same config works under docker-compose,
+# locally, and on Render/Fly.
+
+supergraph:
+  listen: ${env.ROUTER_LISTEN:-0.0.0.0:4000}
+  introspection: true
+
+# Apollo Sandbox at / for exploring the supergraph (requires introspection + no homepage).
+sandbox:
+  enabled: true
+homepage:
+  enabled: false
+
+# Liveness/readiness on a side port (used by docker-compose + the ops panel).
+health_check:
+  enabled: true
+  listen: 0.0.0.0:8088
+  path: /health
+
+# Public, read-only demo — allow the browser frontend from any origin.
+cors:
+  allow_any_origin: true
+  allow_credentials: false
+
+# Route to subgraphs by environment. Defaults to localhost for bare local runs;
+# docker-compose / Render set these to service hostnames.
+override_subgraph_url:
+  catalog: ${env.CATALOG_SUBGRAPH_URL:-http://localhost:8081/graphql}
+  profiles: ${env.PROFILES_SUBGRAPH_URL:-http://localhost:8082/graphql}
+  recommendations: ${env.RECOMMENDATIONS_SUBGRAPH_URL:-http://localhost:8083/graphql}
+
+# Observability: Prometheus metrics + per-subgraph request tracing.
+telemetry:
+  exporters:
+    metrics:
+      prometheus:
+        enabled: true
+        listen: 0.0.0.0:9090
+        path: /metrics
+  instrumentation:
+    spans:
+      mode: spec_compliant

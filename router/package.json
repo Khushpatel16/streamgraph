@@ -1,0 +1,15 @@
+{
+  "name": "streamgraph-router-compose",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Compose subgraph SDLs into supergraph.graphql (rover fallback).",
+  "scripts": {
+    "compose": "node compose.mjs",
+    "test": "node --test test/**/*.test.mjs"
+  },
+  "dependencies": {
+    "@apollo/composition": "^2.14.2",
+    "graphql": "^16.14.2"
+  }
+}
