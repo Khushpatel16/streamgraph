@@ -1,0 +1,133 @@
+{
+  "generatedAt": "2026-07-18T20:32:23.226Z",
+  "profiles": [
+    {
+      "id": "profile-1",
+      "name": "Alex",
+      "avatarColor": "#E50914",
+      "isKids": false,
+      "favoriteGenres": [
+        "Science Fiction",
+        "Action",
+        "Adventure",
+        "Thriller"
+      ],
+      "watchlist": [
+        "movie-634649",
+        "movie-299536",
+        "movie-24428",
+        "movie-99861",
+        "movie-11",
+        "movie-218",
+        "movie-198663",
+        "movie-577922"
+      ]
+    },
+    {
+      "id": "profile-2",
+      "name": "Priya",
+      "avatarColor": "#1DB954",
+      "isKids": false,
+      "favoriteGenres": [
+        "Romance",
+        "Comedy",
+        "Drama"
+      ],
+      "watchlist": [
+        "movie-19404",
+        "movie-40096",
+        "show-243206",
+        "show-79744",
+        "show-250596",
+        "movie-1491920",
+        "show-34307",
+        "movie-11012"
+      ]
+    },
+    {
+      "id": "profile-3",
+      "name": "Sam",
+      "avatarColor": "#9B59B6",
+      "isKids": false,
+      "favoriteGenres": [
+        "Horror",
+        "Thriller",
+        "Mystery"
+      ],
+      "watchlist": [
+        "movie-1368314",
+        "movie-1321008",
+        "movie-1304313",
+        "movie-1212763",
+        "movie-1110034",
+        "movie-1711175",
+        "movie-1368166",
+        "movie-713704"
+      ]
+    },
+    {
+      "id": "profile-4",
+      "name": "Maya",
+      "avatarColor": "#F39C12",
+      "isKids": false,
+      "favoriteGenres": [
+        "Drama",
+        "Mystery",
+        "Science Fiction"
+      ],
+      "watchlist": [
+        "movie-1083381",
+        "show-243206",
+        "show-5920",
+        "show-322055",
+        "show-65942",
+        "movie-1668364",
+        "movie-1330021",
+        "movie-38"
+      ]
+    },
+    {
+      "id": "profile-5",
+      "name": "Diego",
+      "avatarColor": "#3498DB",
+      "isKids": false,
+      "favoriteGenres": [
+        "Comedy",
+        "Action",
+        "Adventure"
+      ],
+      "watchlist": [
+        "movie-1108427",
+        "movie-1081003",
+        "movie-931285",
+        "movie-1491920",
+        "movie-969681",
+        "movie-1327819",
+        "movie-1084242",
+        "movie-27205"
+      ]
+    },
+    {
+      "id": "profile-kids",
+      "name": "Lil' Stream",
+      "avatarColor": "#2ECC71",
+      "isKids": true,
+      "favoriteGenres": [
+        "Animation",
+        "Family",
+        "Adventure",
+        "Fantasy"
+      ],
+      "watchlist": [
+        "movie-1241982",
+        "movie-502356",
+        "movie-980431",
+        "movie-862",
+        "movie-585",
+        "movie-150540",
+        "movie-14160",
+        "movie-508442"
+      ]
+    }
+  ]
+}
