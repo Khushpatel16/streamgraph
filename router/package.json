@@ -9,7 +9,7 @@
     "test": "node --test test/**/*.test.mjs"
   },
   "dependencies": {
-    "@apollo/composition": "^2.14.2",
+    "@apollo/composition": "^2.14.4",
     "graphql": "^16.14.2"
   }
 }
